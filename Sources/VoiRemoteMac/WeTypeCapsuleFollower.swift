@@ -24,7 +24,7 @@ public struct WeTypeGeometrySnapshot: Sendable {
 
 /// A conservative local-version profile, not a claim about WeType's private window classes.
 public struct WeTypeCapsuleMatcher: Sendable {
-    public static let supportedVersions: Set<String> = ["3.0.0", "3.0.1"]
+    public static let supportedVersions: Set<String> = ["3.0.0", "3.0.1", "3.0.2"]
     public static let windowLayer = Int(CGWindowLevelForKey(.maximumWindow)) - 2
     private var selectedID: UInt32?
     public init() {}

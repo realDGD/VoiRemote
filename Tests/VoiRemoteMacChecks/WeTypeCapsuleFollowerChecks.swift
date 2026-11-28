@@ -93,6 +93,21 @@ import VoiRemoteMac
             let expanded = CGRect(x: 25, y: 150, width: 350, height: 180)
             try check(WeTypeCapsuleMatcher.capsuleBounds(in: expanded) == capsule, "Upper text growth shifted the control")
         }),
+        ("3.0.2 acquires its observed voice window before the fixed fallback", {
+            let h = GeometryHarness(); defer { h.follower.shutdown() }
+            h.follower.update(h.countdown())
+            let initialWait = h.initialWaits.last!.1
+            let expanded = window(1, CGRect(x: 100, y: 200, width: 350, height: 180))
+            h.source.finish(snapshot([expanded], version: "3.0.2"))
+            try check(h.follower.anchor == expanded.bounds && h.follower.state.canPresent && initialWait.cancelled,
+                      "3.0.2 used the fixed fallback instead of following the capsule")
+            h.polls.last!.1.action()
+            let compact = window(1, CGRect(x: 100, y: 250, width: 350, height: 130))
+            h.source.finish(snapshot([compact], version: "3.0.2"))
+            try check(h.follower.anchor == compact.bounds &&
+                      WeTypeCapsuleMatcher.capsuleBounds(in: compact.bounds) == WeTypeCapsuleMatcher.capsuleBounds(in: expanded.bounds),
+                      "3.0.2 lost its voice anchor when the window shrank")
+        }),
         ("capsule profile rejects wide candidates unknown versions and ambiguity", {
             var matcher = WeTypeCapsuleMatcher()
             let wide = window(2, CGRect(x: 0, y: 0, width: 510, height: 32))
