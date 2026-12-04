@@ -16,21 +16,18 @@ public struct WeTypeWindowGeometry: Sendable {
 }
 
 public struct WeTypeGeometrySnapshot: Sendable {
-    public let version: String?
     public let windows: [WeTypeWindowGeometry]
-    public init(version: String?, windows: [WeTypeWindowGeometry]) { self.version = version; self.windows = windows }
-    public static let unavailable = WeTypeGeometrySnapshot(version: nil, windows: [])
+    public init(windows: [WeTypeWindowGeometry]) { self.windows = windows }
+    public static let unavailable = WeTypeGeometrySnapshot(windows: [])
 }
 
-/// A conservative local-version profile, not a claim about WeType's private window classes.
+/// Recognizes the observed capsule geometry independently of the installed version.
 public struct WeTypeCapsuleMatcher: Sendable {
-    public static let supportedVersions: Set<String> = ["3.0.0", "3.0.1", "3.0.2"]
     public static let windowLayer = Int(CGWindowLevelForKey(.maximumWindow)) - 2
     private var selectedID: UInt32?
     public init() {}
     public mutating func clear() { selectedID = nil }
     public mutating func select(_ snapshot: WeTypeGeometrySnapshot) -> CGRect? {
-        guard let version = snapshot.version, Self.supportedVersions.contains(version) else { clear(); return nil }
         let visible = snapshot.windows.filter {
             $0.onScreen && $0.alpha.isFinite && $0.alpha > 0
                 && $0.layer == Self.windowLayer
@@ -67,24 +64,13 @@ public struct WeTypeCapsuleMatcher: Sendable {
 @MainActor public final class SystemWeTypeWindowSource: WeTypeWindowSource {
     private let queue = DispatchQueue(label: "dev.voiremote.capsule-geometry", qos: .utility)
     private var querying = false
-    private var cachedApplication: (pid: pid_t, version: String)?
     public init() {}
 
     public func read(_ completion: @escaping @MainActor @Sendable (WeTypeGeometrySnapshot) -> Void) {
         guard !querying else { completion(.unavailable); return }
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.tencent.inputmethod.wetype")
-        guard apps.count == 1, let app = apps.first else { cachedApplication = nil; completion(.unavailable); return }
+        guard apps.count == 1, let app = apps.first else { completion(.unavailable); return }
         let pid = app.processIdentifier
-        if cachedApplication?.pid != pid {
-            guard let url = app.bundleURL,
-                  let version = Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
-                cachedApplication = nil; completion(.unavailable); return
-            }
-            cachedApplication = (pid, version)
-        }
-        guard let version = cachedApplication?.version, WeTypeCapsuleMatcher.supportedVersions.contains(version) else {
-            completion(.unavailable); return
-        }
         querying = true
         queue.async { [weak self] in
             let snapshot: WeTypeGeometrySnapshot = autoreleasepool {
@@ -101,7 +87,7 @@ public struct WeTypeCapsuleMatcher: Sendable {
                                                 alpha: row[kCGWindowAlpha as String] as? Double ?? 0,
                                                 onScreen: row[kCGWindowIsOnscreen as String] as? Bool ?? true)
                 }
-                return WeTypeGeometrySnapshot(version: version, windows: windows)
+                return WeTypeGeometrySnapshot(windows: windows)
             }
             Task { @MainActor [weak self] in
                 self?.querying = false

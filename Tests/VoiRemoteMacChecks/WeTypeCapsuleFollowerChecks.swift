@@ -34,8 +34,8 @@ import VoiRemoteMac
     func window(_ id: UInt32 = 1, _ rect: CGRect = CGRect(x: 100, y: 200, width: 350, height: 130), layer: Int = 2147483629, alpha: Double = 1, visible: Bool = true) -> WeTypeWindowGeometry {
         WeTypeWindowGeometry(id: id, bounds: rect, layer: layer, alpha: alpha, onScreen: visible)
     }
-    func snapshot(_ windows: [WeTypeWindowGeometry], version: String? = "3.0.0") -> WeTypeGeometrySnapshot {
-        WeTypeGeometrySnapshot(version: version, windows: windows)
+    func snapshot(_ windows: [WeTypeWindowGeometry]) -> WeTypeGeometrySnapshot {
+        WeTypeGeometrySnapshot(windows: windows)
     }
     return [
         ("initial search hides presentation until a delayed voice window is located", {
@@ -84,38 +84,38 @@ import VoiRemoteMac
             try check(!h.follower.state.canPresent && poll.cancelled && h.source.reads == 1, "Reentrant timeout cancellation left active work")
             observation.cancel()
         }),
-        ("observed 3.0.1 voice windows match and preserve the calibrated lower control", {
+        ("observed voice windows match and preserve the calibrated lower control", {
             var matcher = WeTypeCapsuleMatcher()
             let compact = window(1, CGRect(x: 100, y: 200, width: 200, height: 130))
-            try check(matcher.select(snapshot([compact], version: "3.0.1")) == compact.bounds, "Current patch version fell back to cursor screen")
+            try check(matcher.select(snapshot([compact])) == compact.bounds, "Known compact geometry fell back to the cursor screen")
             let capsule = WeTypeCapsuleMatcher.capsuleBounds(in: compact.bounds)
             try check(capsule == CGRect(x: 156, y: 230, width: 88, height: 36), "Green control offset drifted")
             let expanded = CGRect(x: 25, y: 150, width: 350, height: 180)
             try check(WeTypeCapsuleMatcher.capsuleBounds(in: expanded) == capsule, "Upper text growth shifted the control")
         }),
-        ("3.0.2 acquires its observed voice window before the fixed fallback", {
+        ("voice geometry acquires an anchor before the fixed fallback and follows a shrinking window", {
             let h = GeometryHarness(); defer { h.follower.shutdown() }
             h.follower.update(h.countdown())
             let initialWait = h.initialWaits.last!.1
             let expanded = window(1, CGRect(x: 100, y: 200, width: 350, height: 180))
-            h.source.finish(snapshot([expanded], version: "3.0.2"))
+            h.source.finish(snapshot([expanded]))
             try check(h.follower.anchor == expanded.bounds && h.follower.state.canPresent && initialWait.cancelled,
-                      "3.0.2 used the fixed fallback instead of following the capsule")
+                      "Known geometry used the fixed fallback instead of following the capsule")
             h.polls.last!.1.action()
             let compact = window(1, CGRect(x: 100, y: 250, width: 350, height: 130))
-            h.source.finish(snapshot([compact], version: "3.0.2"))
+            h.source.finish(snapshot([compact]))
             try check(h.follower.anchor == compact.bounds &&
                       WeTypeCapsuleMatcher.capsuleBounds(in: compact.bounds) == WeTypeCapsuleMatcher.capsuleBounds(in: expanded.bounds),
-                      "3.0.2 lost its voice anchor when the window shrank")
+                      "The voice anchor was lost when the window shrank")
         }),
-        ("capsule profile rejects wide candidates unknown versions and ambiguity", {
+        ("observed 3.0.3 capsule and nearby candidate panel remain distinguishable", {
             var matcher = WeTypeCapsuleMatcher()
             let wide = window(2, CGRect(x: 0, y: 0, width: 510, height: 32))
+            let voice = window(1, CGRect(x: 100, y: 200, width: 200, height: 130))
             try check(matcher.select(snapshot([wide])) == nil, "Typing candidate became capsule")
-            try check(matcher.select(snapshot([window()], version: "3.1.0")) == nil, "Unknown version guessed")
-            try check(matcher.select(snapshot([window(), window(3)])) == nil, "Ambiguous windows guessed")
-            try check(matcher.select(snapshot([wide, window()])) == window().bounds, "Compact profile missed")
-            try check(matcher.select(snapshot([window(), window(3)])) == nil, "Cached identity overrode ambiguity")
+            try check(matcher.select(snapshot([voice, window(3)])) == nil, "Ambiguous windows guessed")
+            try check(matcher.select(snapshot([wide, voice])) == voice.bounds, "Observed voice geometry missed")
+            try check(matcher.select(snapshot([voice, window(3)])) == nil, "Cached identity overrode ambiguity")
         }),
         ("known capsule follows motion text growth and new IDs but never hidden invalid windows", {
             var matcher = WeTypeCapsuleMatcher()

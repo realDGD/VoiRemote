@@ -10,7 +10,7 @@ import VoiRemoteMac
         reads += 1; completion(snapshot)
     }
     func move(to bounds: CGRect) {
-        snapshot = WeTypeGeometrySnapshot(version: "3.0.1", windows: [
+        snapshot = WeTypeGeometrySnapshot(windows: [
             WeTypeWindowGeometry(id: 1, bounds: bounds, layer: Int(CGWindowLevelForKey(.maximumWindow)) - 2)
         ])
     }
