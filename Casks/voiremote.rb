@@ -1,8 +1,8 @@
 cask "voiremote" do
-  version "0.3.8"
-  sha256 "14fff7a21975e5b4abd1c87bb54d104aa20e6db17421fb2cd6865b5718e47147"
+  version "0.3.9"
+  sha256 "6a17999ee1152b5a09e3e19613cab307da3193ba4fd99dfa6f67aaaf488ee225"
 
-  url "https://github.com/realDGD/VoiRemote/archive/712ed71952f33c0d4a597b6ac175590577f9ff45.tar.gz"
+  url "https://github.com/realDGD/VoiRemote/archive/df8a18542ed8d00533aef4d82ca6577cf488b0fd.tar.gz"
   name "VoiRemote"
   desc "Native macOS remote key mapping and voice app compiled with CLT"
   homepage "https://github.com/realDGD/VoiRemote"
@@ -10,25 +10,25 @@ cask "voiremote" do
   depends_on macos: :sonoma
 
   preflight_steps do
-    run "/bin/bash", args: ["scripts/build-cask.sh", "0.3.8", "712ed71952f33c0d4a597b6ac175590577f9ff45", "14fff7a21975e5b4abd1c87bb54d104aa20e6db17421fb2cd6865b5718e47147"],
-                      chdir: "VoiRemote-712ed71952f33c0d4a597b6ac175590577f9ff45", print_stdout: true,
+    run "/bin/bash", args: ["scripts/build-cask.sh", "0.3.9", "df8a18542ed8d00533aef4d82ca6577cf488b0fd", "6a17999ee1152b5a09e3e19613cab307da3193ba4fd99dfa6f67aaaf488ee225"],
+                      chdir: "VoiRemote-df8a18542ed8d00533aef4d82ca6577cf488b0fd", print_stdout: true,
                       env: { "DEVELOPER_DIR" => "/Library/Developer/CommandLineTools" }
   end
 
   installer script: {
-    executable: "VoiRemote-712ed71952f33c0d4a597b6ac175590577f9ff45/scripts/install-cask-app.sh",
-    args: ["#{appdir}/VoiRemote.app", "712ed71952f33c0d4a597b6ac175590577f9ff45"],
+    executable: "VoiRemote-df8a18542ed8d00533aef4d82ca6577cf488b0fd/scripts/install-cask-app.sh",
+    args: ["#{appdir}/VoiRemote.app", "df8a18542ed8d00533aef4d82ca6577cf488b0fd"],
   }
-  binary "VoiRemote-712ed71952f33c0d4a597b6ac175590577f9ff45/packaging/homebrew/voiremote"
+  binary "VoiRemote-df8a18542ed8d00533aef4d82ca6577cf488b0fd/packaging/homebrew/voiremote"
 
   postflight_steps do
-    remove ["VoiRemote-712ed71952f33c0d4a597b6ac175590577f9ff45/.build", "VoiRemote-712ed71952f33c0d4a597b6ac175590577f9ff45/.swiftpm"], recursive: true
+    remove ["VoiRemote-df8a18542ed8d00533aef4d82ca6577cf488b0fd/.build", "VoiRemote-df8a18542ed8d00533aef4d82ca6577cf488b0fd/.swiftpm"], recursive: true
   end
 
   uninstall quit: "dev.voiremote.app",
             script: {
-              executable: "VoiRemote-712ed71952f33c0d4a597b6ac175590577f9ff45/scripts/uninstall-cask-app.sh",
-              args: ["#{appdir}/VoiRemote.app", "712ed71952f33c0d4a597b6ac175590577f9ff45"],
+              executable: "VoiRemote-df8a18542ed8d00533aef4d82ca6577cf488b0fd/scripts/uninstall-cask-app.sh",
+              args: ["#{appdir}/VoiRemote.app", "df8a18542ed8d00533aef4d82ca6577cf488b0fd"],
             }
 
   zap trash: [
